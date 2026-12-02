@@ -80,16 +80,17 @@ df = df.drop_duplicates()
 
 print("Clean shape:", df.shape)
 
-# # ---- 3. DERIVED COLUMNS ----
-# df["revenue"] = df["unit_price"] * df["quantity_sold"]
-# df["month"] = df["order_date"].dt.month
-# df["quarter"] = df["order_date"].dt.quarter
+# ---- 3. DERIVED COLUMNS ----
+# Month and quarter of shipment
+# Reason: lets later charts group shipments by time period
+df["month"] = df["ship_date"].dt.month
+df["quarter"] = df["ship_date"].dt.quarter
 
 # # ---- 4. DESCRIPTIVE SUMMARY ----
-# print("\nDescriptive stats (clean):")
-# print(df.describe())
-# print("\nRevenue by region:")
-# print(df.groupby("region")["revenue"].sum().sort_values(ascending=False))
+print("\nDescriptive stats (clean):")
+print(df.describe())
+print("\nOrder value by warehouse:")
+print(df.groupby("warehouse")["order_value"].sum().sort_values(ascending=False))
 
 # # ---- 5. BUSINESS QUESTION 1 ----
 # # [State your question in a comment]
