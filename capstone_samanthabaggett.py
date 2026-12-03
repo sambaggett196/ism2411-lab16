@@ -92,20 +92,79 @@ print(df.describe())
 print("\nOrder value by warehouse:")
 print(df.groupby("warehouse")["order_value"].sum().sort_values(ascending=False))
 
-# # ---- 5. BUSINESS QUESTION 1 ----
-# # [State your question in a comment]
-# # [Your analysis code here]
-# # [Your chart code here — with title, axis labels, savefig, show]
-# # [Write a one-sentence finding in a comment]
+# ---- 5. BUSINESS QUESTION 1 ----
+# Which carrier is late most often, and is that true at every warehouse?
+delivered = df[~df["actual_days_missing"]].copy()
+delivered["late"] = delivered["actual_days"] > delivered["promised_days"]
+late_by_carrier = (delivered.groupby("carrier")["late"].mean()*100).sort_values(ascending=False)
 
-# # ---- 6. BUSINESS QUESTION 2 ----
-# # [State your question]
-# # [Analysis + chart]
+print("\nLate rate by carrier (%):")
+print(late_by_carrier.round(1))
+print("\nLate rate by carrier and warehouse (%):")
+print((delivered.pivot_table(index="carrier", columns="warehouse", values="late")*100).round(0))
 
-# # ---- 7. BUSINESS QUESTION 3 ----
-# # [State your question]
-# # [Analysis + chart]
+fig, ax = plt.subplots(figsize=(8, 5))
+colors = ["#f54290" if c == late_by_carrier.index[0] else "#42e3f5" for c in late_by_carrier.index]
+ax.bar(late_by_carrier.index, late_by_carrier.values, color=colors)
+for i, v in enumerate(late_by_carrier.values):
+    ax.text(i, v + 0.6, f"{v:.1f}%", ha="center")
+ax.set_title("Share of Shipments Delivered Late, by Carrier")
+ax.set_xlabel("Carrier")
+ax.set_ylabel("Late Shipments (%)")
+plt.xticks(rotation=15)
+plt.tight_layout()
+plt.savefig("charts/late_by_carrier.png")
+plt.show()
+# Finding: Gulf Parcel delivers late 38.5% of the time, which is more than double the next-worst carrier, and it has the highest late rate at every warehouse. 
+
+# ---- 6. BUSINESS QUESTION 2 ----
+# Where do negative freight costs cluster?
+credit_rate = (df.groupby("carrier")["freight_credit"].mean()*100).sort_values(ascending=False)
+print("\nShare of Shipments with Negative Freight Cost, by Carrier (%):")
+print(credit_rate.round(1))
+print("\nBy warehouse (%):")
+print((df.groupby("warehouse")["freight_credit"].mean()*100).round(1))
+print("\nBy quarter (%):")
+print((df.groupby("quarter")["freight_credit"].mean()*100).round(1))
+
+fig, ax = plt.subplots(figsize=(8, 5))
+colors = ["#822bc4" if v > 0 else "#fffed9" for v in credit_rate.values]
+ax.bar(credit_rate.index, credit_rate.values, color=colors)
+for i, v in enumerate(credit_rate.values):
+    ax.text(i, v + 0.3, f"{v:.1f}%", ha="center")
+ax.set_title("Share of Shipments with Negative Freight Cost, by Carrier")
+ax.set_xlabel("Carrier")
+ax.set_ylabel("Shipments with a credit (%)")
+plt.xticks(rotation=15)
+plt.tight_layout()
+plt.savefig("charts/negative_freight_by_carrier.png", dpi=150)
+plt.show()
+
+# Findings: All 309 credits come from two carriers, Swift Line Freight (16.3% of its shipments) and Coastal Express (7.4%); Blue Route Logistics and Gulf Parcel have none, which may reflecr how those carriers bill rather than real refunds.
+
+
+# ---- 7. BUSINESS QUESTION 3 ----
+# How concentrated is order value in the top 10% of shipments, and which categories are most represented in that top 10%?
+cutoff = df["order_value"].quantile(0.9)
+top = df[df["order_value"] > cutoff]
+share_of_value = top["order_value"].sum() / df["order_value"].sum() * 100
+print(f"\n90th percentile of order value: ${cutoff:,.2f}")
+print(f"Top Tier: {len(top)} shipments = {share_of_value:.1f}% of total order value")
+
+mix = pd.DataFrame({"Top 10% of Shipments": top["product_category"].value_counts(normalize=True)*100, "All Shipments": df["product_category"].value_counts(normalize=True)*100}).fillna(0).sort_values("Top 10% of Shipments", ascending=False)
+print(mix.round(1))
+
+ax = mix.plot(kind="bar", figsize=(8, 5), color=["#0a43bf", "#be2fc8"], width=0.75)
+ax.set_title("Product Category Mix: Top 10% of Shipments vs All Shipments")
+ax.set_xlabel("Product Category")
+ax.set_ylabel("Share of Shipments (%)")
+plt.xticks(rotation=20)
+plt.tight_layout()
+plt.savefig("charts/top10_product_mix.png", dpi=150)
+plt.show()
+
+# Findings: The top 10% of shipments account for 34.6% of total order value, annd 60% of that tier is Electronics, which is only 16% of all shipments.
 
 # # ---- 8. SAVE CLEAN DATA ----
-# df.to_csv("data/clean_data.csv", index=False)
-# print("\nCapstone complete. Clean data saved to data/clean_data.csv")
+df.to_csv("data/clean_data.csv", index=False)
+print("\nCapstone complete. Clean data saved to data/clean_data.csv")
