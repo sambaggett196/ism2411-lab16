@@ -4,9 +4,9 @@ Author: Samantha Baggett
 Date: 12/06/2026
 
 Business Questions:
-1.
-2.
-3.
+1. Which carrier is late most often, and is that true at every warehouse?
+2. Where do negative freight costs cluster?
+3. How concentrated is order value in the top 10% of shipments, and which categories are most represented in that top 10%?
 
 AI Disclosure:
 """
@@ -62,23 +62,28 @@ df["freight_credit"] = df["freight_cost"] < 0
 df = df[df["units"] != 9999]
 
 # Flag zero-unit shipments instead of dropping them
-# Reason: could be cancellations or entry erros; the data cannot tell us which
+# Reason: could be cancellations or entry errors; the data cannot tell us which
 df["zero_units"] = df["units"] == 0
 
 # Clean text columns: strip spaces, collapse repeated spaces, standardize case, fix misspelling
-# Reason: "gulf  parcel", "Gulf Parcel" amd "GULF PARCEL" would otherwise be counted as separate carriers
+# Reason: "gulf  parcel", "Gulf Parcel" and "GULF PARCEL" would otherwise be counted as separate carriers
 df["carrier"] = (df["carrier"].str.strip().str.replace(r"\s+", " ", regex=True).str.title().replace({ "Costal Express": "Coastal Express" }))
 df["product_category"] = df["product_category"].str.strip().str.title()
 
 # Label missing warehouse as "Unknown" rather than filling
 # Reason: likely not yet delivered; filling would hide the delivery-time metric
 df["actual_days_missing"] = df["actual_days"].isna()
+df["warehouse"] = df["warehouse"].fillna("Unknown")
 
 # Remove duplicates
 # Reason: exact repeats are assumed to be accidental copies and would double count shipments
 df = df.drop_duplicates()
 
 print("Clean shape:", df.shape)
+df.info()
+print(df.isnull().sum())
+
+# 98 actual_days values remain missing on purpose; they are flagged in actual_days_missing and will be excluded from calculations that require a value.
 
 # ---- 3. DERIVED COLUMNS ----
 # Month and quarter of shipment
@@ -113,9 +118,9 @@ ax.set_xlabel("Carrier")
 ax.set_ylabel("Late Shipments (%)")
 plt.xticks(rotation=15)
 plt.tight_layout()
-plt.savefig("charts/late_by_carrier.png")
+plt.savefig("charts/late_by_carrier.png", dpi=150, bbox_inches="tight")
 plt.show()
-# Finding: Gulf Parcel delivers late 38.5% of the time, which is more than double the next-worst carrier, and it has the highest late rate at every warehouse. 
+# Finding: Gulf Parcel delivers late 38.5% of the time, which is nearly double the next-worst carrier, and it has the highest late rate at every warehouse. 
 
 # ---- 6. BUSINESS QUESTION 2 ----
 # Where do negative freight costs cluster?
@@ -128,7 +133,7 @@ print("\nBy quarter (%):")
 print((df.groupby("quarter")["freight_credit"].mean()*100).round(1))
 
 fig, ax = plt.subplots(figsize=(8, 5))
-colors = ["#822bc4" if v > 0 else "#fffed9" for v in credit_rate.values]
+colors = ["#822bc4" if v > 0 else "#b3b3b3" for v in credit_rate.values]
 ax.bar(credit_rate.index, credit_rate.values, color=colors)
 for i, v in enumerate(credit_rate.values):
     ax.text(i, v + 0.3, f"{v:.1f}%", ha="center")
@@ -137,10 +142,10 @@ ax.set_xlabel("Carrier")
 ax.set_ylabel("Shipments with a credit (%)")
 plt.xticks(rotation=15)
 plt.tight_layout()
-plt.savefig("charts/negative_freight_by_carrier.png", dpi=150)
+plt.savefig("charts/negative_freight_by_carrier.png", dpi=150, bbox_inches="tight")
 plt.show()
 
-# Findings: All 309 credits come from two carriers, Swift Line Freight (16.3% of its shipments) and Coastal Express (7.4%); Blue Route Logistics and Gulf Parcel have none, which may reflecr how those carriers bill rather than real refunds.
+# Findings: All 309 credits come from two carriers, Swift Line Freight (16.3% of its shipments) and Coastal Express (7.4%); Blue Route Logistics and Gulf Parcel have none, which may reflect how those carriers bill rather than real refunds.
 
 
 # ---- 7. BUSINESS QUESTION 3 ----
@@ -160,11 +165,11 @@ ax.set_xlabel("Product Category")
 ax.set_ylabel("Share of Shipments (%)")
 plt.xticks(rotation=20)
 plt.tight_layout()
-plt.savefig("charts/top10_product_mix.png", dpi=150)
+plt.savefig("charts/top10_product_mix.png", dpi=150, bbox_inches="tight")
 plt.show()
-
-# Findings: The top 10% of shipments account for 34.6% of total order value, annd 60% of that tier is Electronics, which is only 16% of all shipments.
+# Findings: The top 10% of shipments account for 34.6% of total order value, and 60% of that tier is Electronics, which is only 16% of all shipments.
 
 # # ---- 8. SAVE CLEAN DATA ----
 df.to_csv("data/clean_data.csv", index=False)
 print("\nCapstone complete. Clean data saved to data/clean_data.csv")
+
