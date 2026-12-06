@@ -9,6 +9,7 @@ Business Questions:
 3. How concentrated is order value in the top 10% of shipments, and which categories are most represented in that top 10%?
 
 AI Disclosure:
+I used Claude AI while completing this capstone. Claude helped me to identify quality problems in the dataset (mixed date formats, placeholder values, text columns with inconsistent spelling/spacing, and missing values), draft a cleaning plan for my code to follow, and checked my numbers by recomputing them from the clean data file and caught errors.
 """
 
 import pandas as pd
